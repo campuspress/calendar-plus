@@ -29,19 +29,20 @@ class Calendar_Plus_Query {
 			return;
 		}
 
-		if ( $query->get( 'post_type' ) != 'calendar_event' && ! $query->is_tax( get_object_taxonomies( 'calendar_event' ) ) ) {
-			return;
-		}
-
-		// If this is a taxonomy archive and the post type isn't explicitly calendar_event.
-		if ( $query->is_tax( get_object_taxonomies( 'calendar_event' ) ) ) {
-			// if taxonomy is assigned to multiple post types, we are not forcing query filters
-			$assigned_to_multiple = calendarp_is_taxonomy_assigned_to_multiple( $query->get_queried_object() );
-
-			if ( $assigned_to_multiple ) {
+		// Only filter queries for the calendar_event post type or its dedicated taxonomies
+		if ( $query->get( 'post_type' ) != 'calendar_event' ) {
+			if( ! $query->is_tax( get_object_taxonomies( 'calendar_event' ) ) ) {
 				return;
 			}
-		}
+			else {
+				// if taxonomy is assigned to multiple post types, we are not forcing query filters
+				$assigned_to_multiple = calendarp_is_taxonomy_assigned_to_multiple( $query->get_queried_object() );
+
+				if ( $assigned_to_multiple ) {
+					return;
+				}
+			}
+		}		
 
 		if ( ! wp_is_block_theme() ) {
 			$events_page_id = absint( calendarp_get_setting( 'events_page_id' ) );
