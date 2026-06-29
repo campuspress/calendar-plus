@@ -171,6 +171,18 @@ function calendarp_get_calendar_widget( $initial = true, $echo = true, $event_id
 		}
 	}
 
+	// If year + month is older than first generated date, set based on first generated date
+	if( $year && $monthnum ) {
+		$first_date_generated = calendarp_get_first_date_generated();
+		if( $first_date_generated ) {
+			$first_date_generated = strtotime( $first_date_generated );
+			if( $first_date_generated > strtotime( $year . '-' . $monthnum . '-01' ) ) {
+				$monthnum = date( 'm', $first_date_generated );
+				$year = date( 'Y', $first_date_generated );
+			}
+		}
+	}
+
 	if ( isset( $_GET['w'] ) ) {
 		$w = '' . intval( $_GET['w'] );
 	}

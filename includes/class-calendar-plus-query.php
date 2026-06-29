@@ -9,8 +9,8 @@ class Calendar_Plus_Query {
 		$this->query_vars = array( 'location' );
 
 		// "to" and "from" query vars can lead to heavy queries, lets only allow them if total dates is below the limit
-		$last_known_total_dates = (int) get_option( 'calendarp_last_known_total_dates', 0 );
-		if ( $last_known_total_dates < $this->get_total_dates_limit() ) {
+		$last_known_total_dates = calendarp_get_last_known_total_dates();
+		if ( $last_known_total_dates < calendarp_get_total_dates_limit() ) {
 			$this->query_vars[] = 'from';
 			$this->query_vars[] = 'to';
 		}
@@ -109,7 +109,7 @@ class Calendar_Plus_Query {
 
 		// Cap LIMIT offset to prevent bots from deep-paginating past the total-dates threshold.
 		if ( $clauses['limits'] ) {
-			$max_offset     = $this->get_total_dates_limit();
+			$max_offset     = calendarp_get_total_dates_limit();
 			$posts_per_page = (int) $query->get( 'posts_per_page' );
 			$offset         = ( (int) $query->get( 'paged' ) - 1 ) * $posts_per_page;
 
@@ -118,9 +118,15 @@ class Calendar_Plus_Query {
 			}
 		}
 
-		// Generate all months between the dates
 		$from         = explode( '-', $query->get( 'from' ) );
 		$from_is_date = is_array( $from ) && count( $from ) === 3 && checkdate( $from[1], $from[2], $from[0] );
+
+		$first_date_generated = calendarp_get_first_date_generated();
+
+		// Don't check older 'from' than first date we have
+		if ( $from_is_date && false !== $first_date_generated && strtotime( $first_date_generated ) > strtotime( implode( '-', $from ) ) ) {
+			$from = explode( '-', $first_date_generated );
+		}
 
 		// Makes ordering based on event date
 		if (
@@ -216,7 +222,7 @@ class Calendar_Plus_Query {
 			wp_cache_set_salted( $this->found_posts_cache_key( $query ), $found_posts, 'calendarp:events', $last_changed );
 		}
 
-		return min( (int) $found_posts, $this->get_total_dates_limit() );
+		return min( (int) $found_posts, calendarp_get_total_dates_limit() );
 	}
 
 	private function found_posts_cache_key( $query ) {
@@ -224,9 +230,5 @@ class Calendar_Plus_Query {
 		unset( $vars['paged'], $vars['offset'], $vars['no_found_rows'] );
 
 		return 'calendarp_found_' . md5( serialize( $vars ) );
-	}
-
-	private function get_total_dates_limit() {
-		return (int) apply_filters( 'calendarp_heavy_query_vars_total_dates_limit', 500 );
 	}
 }

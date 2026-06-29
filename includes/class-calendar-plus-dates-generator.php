@@ -122,23 +122,25 @@ class Calendar_Plus_Dates_Generator {
 		$month = str_pad( $month, 2, '0', STR_PAD_LEFT );
 		$year = str_pad( $year, 4, '0', STR_PAD_LEFT );
 
-		// Check that the date requested is actually generated
-		$first_date_generated = self::get_first_date_generated();
-		if ( false !== $first_date_generated ) {
-			if ( "$year-$month-01" <= $first_date_generated ) {
-				// This month has been erased previously, let's regenerate
-				$ids = calendarp_get_event_ids_for_month( $month, $year );
-				foreach ( $ids as $id ) {
-					$event = calendarp_get_event( $id );
-					$event->generate_dates();
-				}
-			}
-		}
-
 		$from = strtotime( "$year-$month-01" );
 
 		$days_in_month = str_pad( date( 't', $from ), 2, '0', STR_PAD_LEFT );
 		$to = strtotime( "$year-$month-$days_in_month" );
+
+		// Check that the date requested is actually generated.
+		$first_date_generated = calendarp_get_first_date_generated();
+		if ( false !== $first_date_generated && "$year-$month-$days_in_month" < $first_date_generated ) {
+			if ( ! calendarp_keep_old_dates() ) {
+				return array();
+			}
+
+			$ids = calendarp_get_event_ids_for_month( $month, $year );
+			foreach ( $ids as $id ) {
+				$event = calendarp_get_event( $id );
+				$event->generate_dates();
+			}
+		}
+
 		$month_dates = calendarp_get_events_in_date_range( $from, $to, $args );
 
 		return $month_dates;
@@ -227,36 +229,22 @@ class Calendar_Plus_Dates_Generator {
 	}
 
 	/**
-	 * Get first date generated in calendar table
-	 *
-	 * @return bool|false|string
-	 */
-	public static function get_first_date_generated() {
-		$date = get_option( 'calendarp_first_date_generated' );
-		if ( ! $date ) {
-			return false;
-		}
-
-		return $date;
-	}
-
-	/**
 	 * Delete old dates in calendar table
 	 *
 	 * @param string|bool $delete_from Delete from this date. If set to false, a span will be applied automatically based on current time
 	 */
 	public static function delete_old_dates( $delete_from = false ) {
-		$keep_old_dates = apply_filters( 'calendarp_keep_old_dates', false );
+		global $wpdb;
+
+		$keep_old_dates = calendarp_keep_old_dates();
 		if ( $keep_old_dates ) {
 			return;
 		}
 
-		global $wpdb;
-
 		$table = $wpdb->calendarp_calendar;
 
 		if ( ! $delete_from ) {
-			$span = apply_filters( 'calendarp_old_dates_span', 365 * 24 * 3600 ); // 1 year span
+			$span = calendarp_get_old_dates_span();
 			$current_time = current_time( 'timestamp' );
 			$delete_from = date( 'Y-m-d', $current_time - $span );
 		}
@@ -265,9 +253,10 @@ class Calendar_Plus_Dates_Generator {
 		$max_old_dates   = apply_filters( 'calendarp_max_old_dates_count', 100 );
 		if ( $total_old_dates >= $max_old_dates ) {
 			$wpdb->query( "DELETE FROM $table WHERE until_date < '$delete_from'" );
-			update_option( 'calendarp_first_date_generated', $delete_from );
 			self::clear_cached_months();
 		}
+
+		update_option( 'calendarp_first_date_generated', $wpdb->get_var( "SELECT MIN(from_date) FROM $table" ) );
 
 		// Lets use this opportunity to store the last known total dates
 		$total_dates = (int) $wpdb->get_var( "SELECT COUNT(ID) FROM $table" );
@@ -373,4 +362,3 @@ class Calendar_Plus_Dates_Generator {
 	}
 
 }
-

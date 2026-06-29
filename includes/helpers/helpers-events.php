@@ -12,11 +12,11 @@ function calendarp_get_event( $event ) {
 }
 
 /**
- * Get event statuses
+ * Get the available calendar event statuses.
  *
  * @since 0.1
  *
- * @return array
+ * @return array Event statuses keyed by status slug.
  */
 function calendarp_get_event_statuses() {
 	return apply_filters( 'calendarp_order_statuses', array(
@@ -46,10 +46,14 @@ function calendarp_delete_event_dates( $event_id ) {
 }
 
 /**
- * Format the rules, update them and delete and generate the dates for an event
+ * Format and update recurrence rules for an event.
  *
- * @param  Integer $event_id Event ID
- * @param  array   $rules    Unformatted rules
+ * Updating rules regenerates the event dates.
+ *
+ * @param int   $event_id Event ID.
+ * @param array $rules    Unformatted recurrence rules.
+ *
+ * @return void
  */
 function calendarp_generate_event_rules_and_dates( $event_id, $rules ) {
 	$event = calendarp_get_event( $event_id );
@@ -64,14 +68,14 @@ function calendarp_generate_event_rules_and_dates( $event_id, $rules ) {
 }
 
 /**
- * Return event IDs list for a month, even if they are not
- * in the calendar
+ * Return event IDs for a month, including events not present in the calendar table.
  *
- * This function calculates event IDs based on min_max_dates table
+ * Event IDs are calculated from the min/max dates table.
  *
- * @param $month
+ * @param int $month Month number.
+ * @param int $year  Four-digit year.
  *
- * @return array
+ * @return int[] Event IDs.
  */
 function calendarp_get_event_ids_for_month( $month, $year ) {
 	global $wpdb;
@@ -91,11 +95,11 @@ function calendarp_get_event_ids_for_month( $month, $year ) {
 }
 
 /**
- * Get a set of events
+ * Get a set of calendar events.
  *
- * @param array $args See get_posts()
+ * @param array $args Optional. Arguments passed to get_posts().
  *
- * @return array
+ * @return Calendar_Plus_Event[] Event objects.
  */
 function calendarp_get_events( $args = array() ) {
 
@@ -109,14 +113,13 @@ function calendarp_get_events( $args = array() ) {
 }
 
 /**
- * Get a description of the dates for an event in a more human format
+ * Get a human-readable date description for an event.
  *
- * @param int    $event_id   Event ID
- * @param string $format     The format returned.
- *                           If format == 'array':
- *                           array( 'date' => Date/s formatted to human read, 'time' => Time formatted )
+ * @param int    $event_id Event ID.
+ * @param string $format   Optional. Return format. Use 'array' to return date, time, and recurrence
+ *                         values separately. Default 'string'.
  *
- * @return string|array Explanation of the dates
+ * @return string|array Human-readable date description, or separate date parts when $format is 'array'.
  */
 function calendarp_get_human_read_dates( $event_id, $format = 'string' ) {
 	$event = calendarp_get_event( $event_id );
@@ -274,10 +277,12 @@ function calendarp_get_human_read_dates( $event_id, $format = 'string' ) {
 }
 
 /**
- * Set an event as a recurring one or not
+ * Set whether an event is recurrent.
  *
- * @param int  $event_id
- * @param bool $recurrent
+ * @param int  $event_id  Event ID.
+ * @param bool $recurrent Whether the event should be recurrent.
+ *
+ * @return void
  */
 function calendarp_update_event_type_recurrence( $event_id, $recurrent ) {
 	if ( $recurrent ) {
@@ -288,10 +293,12 @@ function calendarp_update_event_type_recurrence( $event_id, $recurrent ) {
 }
 
 /**
- * Set an event type
+ * Set an event type taxonomy term.
  *
- * @param        $event_id
- * @param string $type recurrent|timespan
+ * @param int    $event_id Event ID.
+ * @param string $type     Event type slug, such as 'recurrent' or 'datespan'.
+ *
+ * @return void
  */
 function calendarp_update_event_type( $event_id, $type ) {
 	$term_id = calendarp_get_event_type_term_id( $type );
@@ -303,11 +310,11 @@ function calendarp_update_event_type( $event_id, $type ) {
 }
 
 /**
- * Get an event iCal UID
+ * Get an event iCal UID.
  *
- * @param $event_id
+ * @param int $event_id Event ID.
  *
- * @return bool|false|string
+ * @return string|false Event UID, or false when the event cannot be loaded.
  */
 function calendarp_get_event_uid( $event_id ) {
 	$event = calendarp_get_event( $event_id );
@@ -319,10 +326,12 @@ function calendarp_get_event_uid( $event_id ) {
 }
 
 /**
- * Get an event iCal UID
+ * Update an event iCal UID.
  *
- * @param        $event_id
- * @param string $uid
+ * @param int    $event_id Event ID.
+ * @param string $uid      Event UID.
+ *
+ * @return void
  */
 function calendarp_update_event_uid( $event_id, $uid ) {
 	$event = calendarp_get_event( $event_id );
@@ -333,11 +342,11 @@ function calendarp_update_event_uid( $event_id, $uid ) {
 }
 
 /**
- * Get an event linked to a iCal UID
+ * Get an event linked to an iCal UID.
  *
- * @param $uid
+ * @param string $uid Event UID.
  *
- * @return bool|Calendar_Plus_Event
+ * @return Calendar_Plus_Event|false Event instance, or false when no matching event exists.
  */
 function calendarp_get_event_by_uid( $uid ) {
 
@@ -374,17 +383,17 @@ function calendarp_get_event_by_uid( $uid ) {
 }
 
 /**
- * Return a list of events since a given date grouped by day
+ * Return events since a given timestamp grouped by day.
  *
- * @param int   $from Unix timestamp
- * @param array $args List of arguments {
+ * @param int   $from Unix timestamp.
+ * @param array $args Optional. List of arguments {
  *
- * @type int $page            Current page to retrieve
- * @type int $events_per_page Show number of events per page
- * @type int $category        Filter by category ID
+ * @type int $page            Current page to retrieve.
+ * @type int $events_per_page Number of events per page.
+ * @type int $category        Category ID to filter by.
  * }
  *
- * @return array
+ * @return array Events grouped by date.
  */
 function calendarp_get_events_since( $from, $args = array() ) {
 	global $wpdb;
@@ -445,19 +454,24 @@ function calendarp_get_events_since( $from, $args = array() ) {
 }
 
 /**
- * Get events in a date range
+ * Get events in a date range.
  *
- * @param int|bool $from            Unix Timestamp. Default false
- * @param int|bool $to              Unix Timestamp. Default false
- * @param array    $args            List of arguments {
+ * @param int|bool $from Unix timestamp. Default false.
+ * @param int|bool $to   Unix timestamp. Default false.
+ * @param array    $args Optional. List of arguments {
  *
- * @type int|array $category        Filter events by Term ID
- * @type int       $events_per_page Limit results to a given number of events
- * @type int       $grouped_by_day  Group results by day
- * @type string    $search          Filter events with a search string
+ * @type int|array $category        Category term ID or IDs to filter by.
+ * @type int|array $tag             Tag term ID or IDs to filter by.
+ * @type int       $events_per_page Limit results to a given number of events.
+ * @type bool      $grouped_by_day  Whether to group results by day.
+ * @type string    $search          Search string used to filter events.
+ * @type int|bool  $event_id        Event ID to filter by.
+ * @type int[]     $include_ids     Event IDs to include.
+ * @type int[]     $exclude_ids     Event IDs to exclude.
+ * @type string    $order           Sort direction. Accepts 'ASC' or 'DESC'.
  * }
  *
- * @return array
+ * @return array Events in the requested range, optionally grouped by date.
  */
 function calendarp_get_events_in_date_range( $from = false, $to = false, $args = array() ) {
 	global $wpdb;
@@ -620,26 +634,26 @@ function calendarp_get_events_in_date_range( $from = false, $to = false, $args =
 }
 
 /**
- * Return the events for a given month
+ * Return events for a given month.
  *
- * @param int   $month
- * @param int   $year
- * @param array $args See calendarp_get_events_in_date_range()
+ * @param int   $month Month number.
+ * @param int   $year  Four-digit year.
+ * @param array $args  Optional. Arguments passed to calendarp_get_events_in_date_range().
  *
- * @return array
+ * @return array Events for the requested month.
  */
 function calendarp_get_events_in_month( $month, $year, $args = array() ) {
 	return calendar_plus()->generator->get_month_dates( $month, $year, $args );
 }
 
 /**
- * Group events by date
+ * Group raw calendar rows by date.
  *
  * @internal
  *
- * @param array $results list of events
+ * @param array $results Raw calendar rows.
  *
- * @return array
+ * @return array Events grouped by from_date.
  */
 function _calendarp_group_events_by_date( $results ) {
 
@@ -690,7 +704,7 @@ function _calendarp_group_events_by_date( $results ) {
  *
  * @param string $type Event type slug.
  *
- * @return int|false Term ID if found, or false if not.
+ * @return int|false Term ID if found or created, or false on failure.
  */
 function calendarp_get_event_type_term_id( $type ) {
 	$term = get_term_by( 'slug', $type, 'calendar_event_type' );
@@ -706,4 +720,60 @@ function calendarp_get_event_type_term_id( $type ) {
 	}
 
 	return false;
+}
+
+/**
+ * Get the first date generated in the calendar table.
+ *
+ * @return string|false First generated date, or false when not set.
+ */
+function calendarp_get_first_date_generated() {
+	$date = get_option( 'calendarp_first_date_generated' );
+	if ( ! $date ) {
+		return false;
+	}
+
+	return $date;
+}
+
+/**
+ * Determine whether old generated calendar dates should be retained.
+ *
+ * @return bool True to keep old dates, false to remove them.
+ */
+function calendarp_keep_old_dates() {
+	return apply_filters( 'calendarp_keep_old_dates', false );
+}
+
+/**
+ * Get the retention span for old generated calendar dates.
+ *
+ * @return int Retention span in seconds.
+ */
+function calendarp_get_old_dates_span() {
+	$old_dates_span = apply_filters( 'calendarp_old_dates_span', YEAR_IN_SECONDS );
+
+	if( $old_dates_span <= 0 ) {
+		return YEAR_IN_SECONDS;
+	}
+
+	return $old_dates_span;
+}
+
+/**
+ * Get the last known total number of generated dates.
+ *
+ * @return int Last known total generated dates.
+ */
+function calendarp_get_last_known_total_dates() {
+	return (int) get_option( 'calendarp_last_known_total_dates' );
+}
+
+/**
+ * Get the generated dates count threshold used to detect heavy queries.
+ *
+ * @return int Total dates limit.
+ */
+function calendarp_get_total_dates_limit() {
+	return (int) apply_filters( 'calendarp_heavy_query_vars_total_dates_limit', 250 );
 }
