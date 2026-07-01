@@ -171,14 +171,15 @@ function calendarp_get_calendar_widget( $initial = true, $echo = true, $event_id
 		}
 	}
 
+	$first_date_generated = calendarp_get_first_date_generated();
+
 	// If year + month is older than first generated date, set based on first generated date
 	if( $year && $monthnum ) {
-		$first_date_generated = calendarp_get_first_date_generated();
 		if( $first_date_generated ) {
-			$first_date_generated = strtotime( $first_date_generated );
-			if( $first_date_generated > strtotime( $year . '-' . $monthnum . '-01' ) ) {
-				$monthnum = date( 'm', $first_date_generated );
-				$year = date( 'Y', $first_date_generated );
+			$first_date_generated_time = strtotime( $first_date_generated );
+			if( $first_date_generated_time > strtotime( $year . '-' . $monthnum . '-01' ) ) {
+				$monthnum = date( 'm', $first_date_generated_time );
+				$year = date( 'Y', $first_date_generated_time );
 			}
 		}
 	}
@@ -215,38 +216,44 @@ function calendarp_get_calendar_widget( $initial = true, $echo = true, $event_id
 	$last_day = date( 't', $unixmonth );
 
 	// Get the next and previous month and year with at least one post
-	$q = "SELECT MONTH(c.from_date) AS month, YEAR(c.from_date) AS year
-		FROM $wpdb->posts p
-		INNER JOIN $wpdb->calendarp_calendar c ON c.event_id = p.ID
-		WHERE c.from_date < '$thisyear-$thismonth-01'";
+	$current_month_start  = "$thisyear-$thismonth-01";
+	$previous_month_end   = date( 'Y-m-t', strtotime( "$current_month_start -1 day" ) );
+	$previous             = false;
 
-	if ( $event ) {
-		$q .= $wpdb->prepare( ' AND p.ID = %d', $event->ID );
-	}
-
-	$q .= " AND p.post_type = 'calendar_event' AND p.post_status = 'publish'
-			ORDER BY c.from_date DESC
-			LIMIT 1";
-
-	$previous = $wpdb->get_row( $q );
-
-	// Its possible for event to end in previous month but start even earlier. 
-	// TODO fix it for events that span across 2+ months.
-	if( !$previous ) {
-		$q = "SELECT MONTH(c.until_date) AS month, YEAR(c.until_date) AS year
-			FROM $wpdb->posts p
-			INNER JOIN $wpdb->calendarp_calendar c ON c.event_id = p.ID
-			WHERE c.until_date < '$thisyear-$thismonth-01'";
+	if ( ! $first_date_generated || $previous_month_end >= $first_date_generated ) {
+		$q = "SELECT MONTH(c.from_date) AS month, YEAR(c.from_date) AS year
+				FROM $wpdb->posts p
+				INNER JOIN $wpdb->calendarp_calendar c ON c.event_id = p.ID
+				WHERE c.from_date < '$current_month_start'";
 
 		if ( $event ) {
 			$q .= $wpdb->prepare( ' AND p.ID = %d', $event->ID );
 		}
 
 		$q .= " AND p.post_type = 'calendar_event' AND p.post_status = 'publish'
-				ORDER BY c.until_date DESC
-				LIMIT 1";
+					ORDER BY c.from_date DESC
+					LIMIT 1";
 
 		$previous = $wpdb->get_row( $q );
+
+		// Its possible for event to end in previous month but start even earlier.
+		// TODO fix it for events that span across 2+ months.
+		if( !$previous ) {
+			$q = "SELECT MONTH(c.until_date) AS month, YEAR(c.until_date) AS year
+					FROM $wpdb->posts p
+					INNER JOIN $wpdb->calendarp_calendar c ON c.event_id = p.ID
+					WHERE c.until_date < '$current_month_start'";
+
+			if ( $event ) {
+				$q .= $wpdb->prepare( ' AND p.ID = %d', $event->ID );
+			}
+
+			$q .= " AND p.post_type = 'calendar_event' AND p.post_status = 'publish'
+						ORDER BY c.until_date DESC
+						LIMIT 1";
+
+			$previous = $wpdb->get_row( $q );
+		}
 	}
 
 	$q = "SELECT MONTH(c.from_date) AS month, YEAR(c.from_date) AS year
