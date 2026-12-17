@@ -1,5 +1,10 @@
 Change Log:
 ----------------------------------------------------------------------
+2.2.22 - 2026-12-16
+----------------------------------------------------------------------
+- Fix: Fatal errors in The Events Calendar importer when `wp_upload_bits()` returns a `WP_Error` or when an XML export has no events or posts.
+
+----------------------------------------------------------------------
 2.2.21 - 2026-11-25
 ----------------------------------------------------------------------
 - Security: General hardening of input validation and output escaping.
