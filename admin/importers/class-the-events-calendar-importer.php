@@ -117,9 +117,11 @@ class Calendar_Plus_The_Events_Calendar_Importer extends WP_Importer {
 		}
 
 		// Only keep the Events types
-		$posts_ids = array();
-		$events = array();
-		$venues = array();
+		$events_ids  = array();
+		$posts_ids   = array();
+		$events      = array();
+		$venues      = array();
+		$attachments = array();
 		if ( ! empty( $data['posts'] ) ) {
 			foreach ( $data['posts'] as $post ) {
 				if ( 'tribe_events' === $post['post_type'] ) {
@@ -149,7 +151,6 @@ class Calendar_Plus_The_Events_Calendar_Importer extends WP_Importer {
 
 		// Only keep attachments whose parents are Events
 		if ( ! empty( $data['posts'] ) ) {
-			$attachments = array();
 			foreach ( $data['posts'] as $post ) {
 				if ( 'attachment' === $post['post_type'] && in_array( $post['post_parent'], $events_ids ) ) {
 					$attachments[] = $post;
@@ -741,7 +742,10 @@ class Calendar_Plus_The_Events_Calendar_Importer extends WP_Importer {
 
 		// get placeholder file in the upload dir with a unique, sanitized filename
 		$upload = wp_upload_bits( $file_name, 0, '', $post['upload_date'] );
-		if ( $upload['error'] ) {
+		if ( is_wp_error( $upload ) ) {
+			return $upload;
+		}
+		if ( ! empty( $upload['error'] ) ) {
 			return new WP_Error( 'upload_dir_error', $upload['error'] );
 		}
 
