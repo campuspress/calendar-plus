@@ -3,6 +3,10 @@ Change Log:
 2.2.22 - 2026-12-16
 ----------------------------------------------------------------------
 - Fix: Fatal errors in The Events Calendar importer when `wp_upload_bits()` returns a `WP_Error` or when an XML export has no events or posts.
+- Improve: Dates deleted by the old dates cleanup are no longer regenerated when an older month is viewed, unless the `calendarp_keep_old_dates` filter is enabled.
+- Improve: Event queries and the calendar widget no longer look before the first generated date.
+- Improve: Removed the `calendarp_init` daily cron; deactivation now clears any leftover schedule.
+- Fix: Event query filters were skipped on archives of taxonomies shared with other post types, even when the query explicitly requested events.
 
 ----------------------------------------------------------------------
 2.2.21 - 2026-11-25
