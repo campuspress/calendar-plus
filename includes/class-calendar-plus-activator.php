@@ -43,8 +43,6 @@ class Calendar_Plus_Activator {
 		}
 
 		self::create_roles();
-
-		calendarp_set_old_dates_cron();
 	}
 
 	private static function create_roles() {

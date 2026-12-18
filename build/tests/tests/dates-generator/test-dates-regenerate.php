@@ -177,41 +177,38 @@ class Calendar_Plus_Dates_Regenerate_Tests extends Calendar_Plus_UnitTestCase {
 		$this->assertEquals( array( $event_3->ID ), $ids );
 	}
 
-	function test_delete_old_dates_and_regenerate() {
+	function test_delete_old_dates_keeps_boundary_spans_without_regenerating_pruned_dates() {
 		global $wpdb;
 		$calendar_plus = calendar_plus();
 		$calendar_plus->generator->delete_dates();
 		extract( $this->_generate_events() );
 
-		function _clean_dates_id( $date ) {
-			$date->ID = 0;
-		}
+		add_filter( 'calendarp_max_old_dates_count', '__return_zero' );
+		Calendar_Plus_Dates_Generator::delete_old_dates( '2015-07-31' );
+		remove_filter( 'calendarp_max_old_dates_count', '__return_zero' );
+
+		$this->assertEquals(
+			$wpdb->get_var( "SELECT MIN(from_date) FROM $wpdb->calendarp_calendar" ),
+			calendarp_get_first_date_generated()
+		);
+
+		$this->assertEquals(
+			0,
+			(int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(ID) FROM $wpdb->calendarp_calendar WHERE event_id = %d", $event_1->ID ) )
+		);
 
 		$month_7_2015 = calendarp_get_events_in_month( 7, 2015 );
-		$month_1_2015 = calendarp_get_events_in_month( 1, 2015 );
-		$month_8_2016 = calendarp_get_events_in_month( 8, 2016 );
+		$event_ids    = array_map( 'absint', wp_list_pluck( $month_7_2015, 'event_id' ) );
 
-		// Do not compare IDs as they have been changed already
-		array_map( '_clean_dates_id', $month_7_2015 );
-		array_map( '_clean_dates_id', $month_1_2015 );
-		array_map( '_clean_dates_id', $month_8_2016 );
+		$this->assertNotEmpty( $month_7_2015 );
+		$this->assertContains( $event_2->ID, $event_ids );
+		$this->assertNotContains( $event_3->ID, $event_ids );
 
-		Calendar_Plus_Dates_Generator::delete_old_dates( '2015-07-31' );
+		$month_3_2015 = calendarp_get_events_in_month( 3, 2015 );
+		$event_ids    = array_map( 'absint', wp_list_pluck( $month_3_2015, 'event_id' ) );
 
-
-		$results_7_2015 = calendarp_get_events_in_month( 7, 2015 );
-		$results_1_2015 = calendarp_get_events_in_month( 1, 2015 );
-		$results_8_2016 = calendarp_get_events_in_month( 1, 2016 );
-		// Do not compare IDs as they have been changed already
-		array_map( '_clean_dates_id', $results_7_2015 );
-		array_map( '_clean_dates_id', $results_1_2015 );
-		array_map( '_clean_dates_id', $results_8_2016 );
-
-		$this->assertEquals( $month_7_2015, $results_7_2015 );
-		$this->assertEquals( $month_1_2015, $results_1_2015 );
-		$this->assertEquals( $month_8_2016, $results_8_2016 );
-
-
+		$this->assertContains( $event_2->ID, $event_ids );
+		$this->assertNotContains( $event_1->ID, $event_ids );
 	}
 
 }

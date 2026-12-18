@@ -817,22 +817,6 @@ function calendarp_get_allowed_users() {
 	return array_merge( $admins, $managers );
 }
 
-/**
- * Sets a cron to delete old dates from the calendar table
- */
-function calendarp_set_old_dates_cron() {
-	if ( ! wp_next_scheduled( 'calendarp_init' ) ) {
-		wp_schedule_event( current_time( 'timestamp' ), 'daily', 'calendarp_init' );
-	}
-}
-
-/**
- * Unsets a cron to delete old dates from the calendar table
- */
-function calendarp_unset_old_dates_cron() {
-	wp_clear_scheduled_hook( 'calendarp_init' );
-}
-
 function calendarp_is_date_cell_queried() {
 	return ( isset( $_GET['event-date'] ) && calendarp_get_event_cell( (int) $_GET['event-date'] ) );
 }

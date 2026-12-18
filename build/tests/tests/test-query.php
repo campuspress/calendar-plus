@@ -50,6 +50,8 @@ class Calendar_Plus_Query_Tests extends Calendar_Plus_UnitTestCase {
 		// Event 3
 		$event3 = $this->_generate_event( date( 'Y-m-d', $today + 432000 ), date( 'Y-m-d', $today + 432000 ) ); // + 5 days
 
+		update_option( 'calendarp_first_date_generated', date( 'Y-m-d', $today - 1296000 ) );
+
 		// The most simple query: List events since today onwards
 		$page = get_post( $page_id );
 		$this->go_to( home_url( "/$page->post_name/" ) );
@@ -58,6 +60,7 @@ class Calendar_Plus_Query_Tests extends Calendar_Plus_UnitTestCase {
 		$this->assertCount( 1, $posts );
 		$this->assertEquals( $event3->ID, $posts[0]->ID );
 
+		delete_option( 'calendarp_first_date_generated' );
 
 		// List from 16 days ago
 		$_REQUEST['from'] = date( 'Y-m-d', $today - 1900800 );
