@@ -21,7 +21,12 @@ class Calendar_Plus_Admin_Settings_Page {
 	}
 
 	public function on_load() {
-		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_styles' ) );
+
+		if ( 'permissions' === $this->get_current_tab() ) {
+			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_permissions_scripts' ) );
+		}
+
 		$this->handle_remote_feed_deletion();
 	}
 
@@ -51,17 +56,25 @@ class Calendar_Plus_Admin_Settings_Page {
 		add_settings_error( calendarp_get_settings_slug(), 'remote-feed-deleted', __( 'Remote feed deleted.', 'calendar-plus' ), 'updated' );
 	}
 
-	public function enqueue_scripts() {
-		wp_enqueue_script(
-			'calendarp-settings',
-			calendarp_get_plugin_url() . 'admin/js/settings.js',
-			[ 'jquery' ], calendarp_get_version(), true
-		);
-
+	/**
+	 * Enqueue the styles used on every settings tab.
+	 */
+	public function enqueue_styles() {
 		wp_enqueue_style(
 			'calendarp-settings',
 			calendarp_get_plugin_url() . 'admin/css/settings.css',
 			[], calendarp_get_version()
+		);
+	}
+
+	/**
+	 * Enqueue the script that manages the allowed users list on the Permissions tab.
+	 */
+	public function enqueue_permissions_scripts() {
+		wp_enqueue_script(
+			'calendarp-settings',
+			calendarp_get_plugin_url() . 'admin/js/settings.js',
+			[ 'jquery' ], calendarp_get_version(), true
 		);
 
 		$users = calendarp_get_allowed_users();
